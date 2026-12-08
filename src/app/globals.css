@@ -2,7 +2,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens — light (default) */
+/* Client colours: red left menu, black page. Placeholders until the client's hex values are shared; they apply only
+   when CLIENT_COLOURS is on in src/lib/brand.ts. */
+:root {
+  --brand-red: #c8102e;
+  --brand-black: #000000;
+}
+
+/* Design tokens — light */
 :root {
   --bg: #f6f6fa;
   --surface: #ffffff;
@@ -77,6 +84,16 @@
   --chart-muted: #4a4a5c;
 }
 
+/* With the client colours: black page, neutral grey cards. */
+html.brand-colours.dark {
+  --bg: var(--brand-black);
+  --surface: #161618;
+  --surface-2: #1c1c1f;
+  --surface-3: #26262a;
+  --border: #2e2e33;
+  --border-strong: #47474e;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -101,6 +118,8 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ring: var(--ring);
+  --color-brand-red: var(--brand-red);
+  --color-brand-black: var(--brand-black);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-jb), ui-monospace, "SFMono-Regular", monospace;
   --radius-sm: 4px;

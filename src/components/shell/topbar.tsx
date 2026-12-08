@@ -10,7 +10,6 @@ import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparat
 import { Badge } from "@/components/ui/badge";
 import { apiGet, apiSend } from "@/lib/client/api";
 import { cn, formatDate, formatRelative, truncate } from "@/lib/utils";
-import { EyLogo } from "./ey-logo";
 import { GlobalSearch } from "./global-search";
 import { dismissImportJob, useImportJobs } from "@/lib/client/import-jobs";
 
@@ -90,7 +89,6 @@ export function Topbar({ user, role, onMenu }: { user: string; role: string; onM
       <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onMenu} aria-label="Open navigation">
         <Menu />
       </Button>
-      <EyLogo className="h-6 w-6 text-fg lg:hidden" />
       <GlobalSearch />
       <div className="ml-auto flex items-center gap-1">
         <ImportStatus />

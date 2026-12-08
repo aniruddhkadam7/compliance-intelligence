@@ -1,9 +1,9 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, Lock } from "lucide-react";
+import { Loader2, Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EyLogo } from "@/components/shell/ey-logo";
+import { APP_NAME, APP_TAGLINE, CLIENT_COLOURS } from "@/lib/brand";
 import { Input, Label } from "@/components/ui/input";
 
 function LoginForm() {
@@ -57,13 +57,11 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-dvh place-items-center bg-bg px-4">
       <div className="w-full max-w-[360px]">
-        <div className="mb-6 flex items-center gap-3">
-          <EyLogo className="h-10 w-10 text-fg" />
-          <span className="h-8 w-px bg-border" aria-hidden />
-          <div>
-            <div className="text-[15px] font-semibold tracking-tight">Compliance Intelligence</div>
-            <div className="text-[11px] text-muted">Demonstration</div>
-          </div>
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <span className={`grid size-12 place-items-center rounded-xl text-white shadow-card ${CLIENT_COLOURS ? "bg-brand-red" : "bg-[#2e2e38] dark:bg-surface-3"}`} aria-hidden>
+            <ShieldCheck className="size-6" strokeWidth={2.25} />
+          </span>
+          <h2 className="text-[22px] font-semibold tracking-tight text-fg">{APP_NAME}</h2>
         </div>
         <div className="rounded-lg border border-border bg-surface p-5 shadow-card">
           <h1 className="text-[15px] font-semibold">Sign in</h1>
@@ -72,7 +70,7 @@ export default function LoginPage() {
             <LoginForm />
           </Suspense>
         </div>
-        <p className="mt-4 text-center text-[11px] text-subtle">Prepared by EY · Prototype · not a certified compliance system</p>
+        <p className="mt-4 text-center text-[11px] text-subtle">Prepared by EY · {APP_TAGLINE}</p>
       </div>
     </div>
   );
