@@ -3,7 +3,8 @@ import { SESSION_COOKIE, verifySession } from "@/lib/auth/session";
 
 // Everything requires a session except the login flow and the cron endpoint
 // (which authenticates with CRON_SECRET itself).
-const PUBLIC = [/^\/login$/, /^\/api\/auth\//, /^\/api\/cron\//];
+// /brand/ holds public GSK brand assets (the sign-in page background is shown before signing in).
+const PUBLIC = [/^\/login$/, /^\/api\/auth\//, /^\/api\/cron\//, /^\/brand\//];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
