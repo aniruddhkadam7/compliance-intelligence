@@ -8,6 +8,7 @@ import { publisherOf } from "@/lib/queries/sources";
 import { listFrameworks } from "@/lib/queries/frameworks";
 import { TERMS } from "@/lib/terms";
 import { Capabilities } from "./capabilities";
+import { ControlMetrics } from "./control-metrics";
 import { RollbackWord } from "./rollback-word";
 
 export const dynamic = "force-dynamic";
@@ -25,10 +26,10 @@ const tally = (items: string[]) => [...items.reduce((m, k) => m.set(k, (m.get(k)
 
 /** Yellow label used on the hero and the closing banner. */
 function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="inline-block rounded bg-[#fff3a3] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#2e2e38]">{children}</span>;
+  return <span className="inline-block rounded bg-highlight-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#2e2e38]">{children}</span>;
 }
 
-/** Overview: what the platform does, with the size of the document library. Global only: no client figures. */
+/** Overview: GSK's control framework figures, then what the platform does, with the size of the document library. */
 export default async function OverviewPage() {
   // The current version of each framework, exactly as the Source Document Library lists them, so every count here
   // matches the filtered list its tile opens.
@@ -57,7 +58,7 @@ export default async function OverviewPage() {
     <Page>
       {/* Hero */}
       <section className="mb-4 rounded-xl border border-border bg-surface px-6 py-6 shadow-xs sm:px-7">
-        <div className="border-l-[3px] border-[#ffe600] pl-5">
+        <div className="border-l-[3px] border-highlight pl-5">
           <Tag>Regulatory Intelligence</Tag>
           <div className="mt-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">Your compliance landscape, connected</div>
           <h1 className="mt-1.5 text-[26px] font-semibold leading-[1.2] tracking-tight text-fg sm:text-[30px]">One regulatory <RollbackWord>landscape</RollbackWord>.<br />One connected view of compliance.</h1>
@@ -82,6 +83,9 @@ export default async function OverviewPage() {
         ))}
       </section>
 
+      {/* Dashboard: GSK control framework figures */}
+      <ControlMetrics />
+
       {/* Capabilities */}
       <section className="mb-7">
         <div className="mb-3">
@@ -97,19 +101,20 @@ export default async function OverviewPage() {
           <Tag>Regulatory Intelligence</Tag>
           <h2 className="mt-3 text-[24px] font-semibold leading-[1.2] tracking-tight text-fg">Stay ahead of change.<br />Stay connected to compliance.</h2>
           <p className="mt-2 text-[13px] text-muted">A smarter way to navigate evolving regulations and connect obligations to the controls that matter.</p>
-          <Link href="/controls" className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#ffe600] px-3.5 py-2 text-[12px] font-semibold text-[#2e2e38] transition hover:bg-[#fff066]">
+          <Link href="/controls" className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-highlight px-3.5 py-2 text-[12px] font-semibold text-[#2e2e38] transition hover:bg-highlight-hover">
             Track your compliance <ArrowRight className="size-3.5" />
           </Link>
         </div>
-        <div aria-hidden className="relative hidden min-h-[200px] bg-gradient-to-br from-success-soft/30 to-success-soft md:block">
+        {/* Line art in the feature colour: green, or GSK orange with the client colours. */}
+        <div aria-hidden className="relative hidden min-h-[200px] bg-gradient-to-br from-feature-soft/30 to-feature-soft md:block">
           <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
             {[0, 1, 2, 3, 4].map((i) => (
               <path key={i} d={`M -20 ${170 - i * 18} C 90 ${110 - i * 20}, 170 ${230 - i * 16}, 260 ${150 - i * 22} S 380 ${60 - i * 8}, 430 ${90 - i * 14}`}
-                fill="none" stroke="var(--success)" strokeOpacity={0.1 + i * 0.03} strokeWidth={1.2} />
+                fill="none" stroke="var(--feature)" strokeOpacity={0.1 + i * 0.03} strokeWidth={1.2} />
             ))}
-            <path d="M 250 230 C 300 160, 330 140, 420 120 L 420 230 Z" fill="var(--success)" fillOpacity={0.06} />
+            <path d="M 250 230 C 300 160, 330 140, 420 120 L 420 230 Z" fill="var(--feature)" fillOpacity={0.06} />
             {[[300, 70, 4.5], [345, 122, 3], [380, 150, 4], [318, 172, 5], [255, 105, 2.5], [372, 40, 2.5]].map(([x, y, r]) => (
-              <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill="var(--success)" fillOpacity={0.55} />
+              <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill="var(--feature)" fillOpacity={0.55} />
             ))}
           </svg>
         </div>

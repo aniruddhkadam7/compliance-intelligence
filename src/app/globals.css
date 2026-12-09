@@ -2,11 +2,22 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Client colours: red left menu, black page. Placeholders until the client's hex values are shared; they apply only
-   when CLIENT_COLOURS is on in src/lib/brand.ts. */
+/* Client colours: GSK core palette, applied only when CLIENT_COLOURS is on in src/lib/brand.ts.
+   --highlight is the brand highlight (bars, tags, active tab; EY yellow without the client colours).
+   --feature is the colour of available capabilities on the Overview (green without the client colours). */
 :root {
-  --brand-red: #c8102e;
-  --brand-black: #000000;
+  --brand-orange: #f36633; /* GSK Orange, PMS 165 */
+  --brand-black: #000000; /* GSK Black: text */
+  --brand-space-grey: #959595;
+  --brand-product-grey: #e6e6e6;
+  --brand-warm-grey: #f0efed;
+  --highlight: #ffe600;
+  --highlight-soft: #fff3a3;
+  --highlight-hover: #fff066;
+  --feature: var(--success);
+  --feature-text: var(--success);
+  --feature-soft: var(--success-soft);
+  --feature-on: #ffffff;
 }
 
 /* Design tokens — light */
@@ -84,14 +95,49 @@
   --chart-muted: #4a4a5c;
 }
 
-/* With the client colours: black page, neutral grey cards. */
+/* With the client colours, as GSK's guidelines use them: white and warm grey backgrounds, black text, orange for
+   highlights and icons, black buttons. Orange is never used for small text on white (about 3:1 contrast). */
+html.brand-colours {
+  --highlight: var(--brand-orange);
+  --highlight-soft: #fbd1c1;
+  --highlight-hover: #f68558;
+  --feature: var(--brand-orange);
+  --feature-on: #000000;
+}
+html.brand-colours:not(.dark) {
+  --bg: var(--brand-warm-grey);
+  --surface: #ffffff;
+  --surface-2: #f8f7f6;
+  --surface-3: var(--brand-warm-grey);
+  --border: var(--brand-product-grey);
+  --border-strong: #c8c8c8;
+  --fg: var(--brand-black);
+  --fg-2: #262626;
+  --muted: #545454;
+  --subtle: #6b6b6b;
+  --accent: var(--brand-black);
+  --accent-hover: #333333;
+  --accent-soft: #fdeee8;
+  --accent-fg: #ffffff;
+  --ring: rgba(243, 102, 51, 0.55);
+  --feature-text: var(--brand-black);
+  --feature-soft: #fdeee8;
+}
+/* Dark theme (from the toggle): black page, orange buttons and links with black text. */
 html.brand-colours.dark {
+  --feature-text: var(--brand-orange);
+  --feature-soft: #2a160e;
   --bg: var(--brand-black);
   --surface: #161618;
   --surface-2: #1c1c1f;
   --surface-3: #26262a;
   --border: #2e2e33;
   --border-strong: #47474e;
+  --accent: var(--brand-orange);
+  --accent-hover: #f68558;
+  --accent-soft: #3a1d12;
+  --accent-fg: #000000;
+  --ring: rgba(243, 102, 51, 0.55);
 }
 
 @theme inline {
@@ -118,7 +164,14 @@ html.brand-colours.dark {
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ring: var(--ring);
-  --color-brand-red: var(--brand-red);
+  --color-brand-orange: var(--brand-orange);
+  --color-highlight: var(--highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-highlight-hover: var(--highlight-hover);
+  --color-feature: var(--feature);
+  --color-feature-text: var(--feature-text);
+  --color-feature-soft: var(--feature-soft);
+  --color-feature-on: var(--feature-on);
   --color-brand-black: var(--brand-black);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-jb), ui-monospace, "SFMono-Regular", monospace;
@@ -153,7 +206,7 @@ html.brand-colours.dark {
     -webkit-font-smoothing: antialiased;
   }
   ::selection {
-    background: #ffe600;
+    background: var(--highlight);
     color: #2e2e38;
   }
   :focus-visible {
@@ -184,6 +237,11 @@ html.brand-colours.dark {
 }
 .react-flow__attribution {
   display: none;
+}
+
+/* GSK Living Gradient, as a still: thin brand line and a fallback behind the gradient video. */
+.gsk-gradient {
+  background: linear-gradient(100deg, #e4502c 0%, #f36633 30%, #f5821f 62%, #ffb000 100%);
 }
 
 @keyframes shimmer {

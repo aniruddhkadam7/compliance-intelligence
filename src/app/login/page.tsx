@@ -3,7 +3,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { APP_NAME, APP_TAGLINE, CLIENT_COLOURS } from "@/lib/brand";
+import { APP_NAME, APP_TAGLINE, BRAND_GRADIENT_VIDEO, CLIENT_COLOURS } from "@/lib/brand";
 import { Input, Label } from "@/components/ui/input";
 
 function LoginForm() {
@@ -53,12 +53,38 @@ function LoginForm() {
   );
 }
 
+/** GSK look: the official Living Gradient fills the page; name, sign-in and footer sit on one white card. */
+function GskLoginPage() {
+  return (
+    <div className="relative grid min-h-dvh place-items-center overflow-hidden px-4">
+      <div aria-hidden className="gsk-gradient absolute inset-0">
+        <video src={BRAND_GRADIENT_VIDEO} autoPlay muted loop playsInline className="size-full object-cover motion-reduce:hidden" />
+      </div>
+      <div className="relative w-full max-w-[380px] rounded-2xl bg-white p-7 text-black shadow-pop">
+        <div className="mb-6 flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-lg bg-brand-orange text-white" aria-hidden>
+            <ShieldCheck className="size-5" strokeWidth={2.25} />
+          </span>
+          <h2 className="text-[20px] font-semibold tracking-tight">{APP_NAME}</h2>
+        </div>
+        <h1 className="text-[15px] font-semibold">Sign in</h1>
+        <p className="mb-4 mt-1 text-xs text-muted">Access is restricted. Workbook data is confidential to the engagement.</p>
+        <Suspense>
+          <LoginForm />
+        </Suspense>
+        <p className="mt-5 border-t border-border pt-3 text-[11px] text-muted">Prepared by EY · {APP_TAGLINE}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function LoginPage() {
+  if (CLIENT_COLOURS) return <GskLoginPage />;
   return (
     <div className="grid min-h-dvh place-items-center bg-bg px-4">
       <div className="w-full max-w-[360px]">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <span className={`grid size-12 place-items-center rounded-xl text-white shadow-card ${CLIENT_COLOURS ? "bg-brand-red" : "bg-[#2e2e38] dark:bg-surface-3"}`} aria-hidden>
+          <span className="grid size-12 place-items-center rounded-xl bg-[#2e2e38] text-white shadow-card dark:bg-surface-3" aria-hidden>
             <ShieldCheck className="size-6" strokeWidth={2.25} />
           </span>
           <h2 className="text-[22px] font-semibold tracking-tight text-fg">{APP_NAME}</h2>

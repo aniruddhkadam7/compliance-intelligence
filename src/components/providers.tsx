@@ -40,10 +40,10 @@ function makeClient() {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(makeClient);
-  // With the client colours, dark (black page) is the default, under a new storage key so browsers that saved
-  // "light" before open dark too.
+  // Light is the default. With the client colours, a new storage key so a theme saved under the earlier black
+  // design does not carry over.
   return (
-    <ThemeProvider attribute="class" defaultTheme={CLIENT_COLOURS ? "dark" : "light"} storageKey={CLIENT_COLOURS ? "theme-gsk" : "theme"} enableSystem={false} disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="light" storageKey={CLIENT_COLOURS ? "theme-gsk-v2" : "theme"} enableSystem={false} disableTransitionOnChange>
       <QueryClientProvider client={client}>
         <TooltipProvider>
           {children}

@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { NavProgress } from "./nav-progress";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
+import { CLIENT_COLOURS } from "@/lib/brand";
 
 /** Remembers the collapsed menu per browser (a convenience; it never fails the page if storage is unavailable). */
 const COLLAPSED_KEY = "sidebar-collapsed";
@@ -23,8 +24,10 @@ export function AppShell({ user, role, badges, children }: { user: string; role:
   });
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="relative flex h-dvh overflow-hidden">
       <NavProgress />
+      {/* GSK Living Gradient as a thin line along the top of the app. */}
+      {CLIENT_COLOURS && <div aria-hidden className="gsk-gradient pointer-events-none absolute inset-x-0 top-0 z-40 h-[3px]" />}
       <div className="hidden lg:block">
         <Sidebar badges={badges} role={role} collapsed={collapsed} onToggle={toggle} />
       </div>

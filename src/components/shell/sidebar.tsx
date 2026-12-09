@@ -13,17 +13,17 @@ import { NAV } from "./nav";
  * Left navigation. `collapsed` narrows it to icons only (labels as tooltips, counts as a dot); `onToggle` shows the
  * collapse button. The mobile drawer always opens expanded and has no toggle.
  */
-/** Menu colours: the theme's surface, or with CLIENT_COLOURS the client's red in both themes, with white tints. */
+/** Menu colours: the theme's surface; with CLIENT_COLOURS, GSK style: white menu, black text, orange marker. */
 const S = CLIENT_COLOURS
   ? {
-      aside: "bg-brand-red text-white", line: "border-white/15", toggle: "text-white/75 hover:bg-white/10 hover:text-white",
-      section: "text-white/60", active: "bg-white/15 font-semibold text-white shadow-[inset_2px_0_0_#ffffff]",
-      idle: "text-white/85 hover:bg-white/10 hover:text-white", iconActive: "text-white", iconIdle: "text-white/70 group-hover:text-white",
-      dot: "bg-white", badge: "bg-white text-brand-red", footer: "text-white/75", footerHead: "text-white",
+      aside: "border-r border-border bg-surface", line: "border-border", toggle: "text-muted hover:bg-surface-3 hover:text-fg",
+      section: "text-subtle", active: "bg-accent-soft font-semibold text-fg shadow-[inset_3px_0_0_var(--highlight)]",
+      idle: "text-fg-2 hover:bg-surface-3 hover:text-fg", iconActive: "text-highlight", iconIdle: "text-muted group-hover:text-fg-2",
+      dot: "bg-highlight", badge: "bg-highlight text-black", footer: "text-subtle", footerHead: "text-fg",
     }
   : {
       aside: "border-r border-border bg-surface", line: "border-border", toggle: "text-muted hover:bg-surface-3 hover:text-fg",
-      section: "text-subtle", active: "bg-accent-soft text-accent shadow-[inset_2px_0_0_#ffe600]",
+      section: "text-subtle", active: "bg-accent-soft text-accent shadow-[inset_2px_0_0_var(--highlight)]",
       idle: "text-fg-2 hover:bg-surface-3 hover:text-fg", iconActive: "text-accent", iconIdle: "text-muted group-hover:text-fg-2",
       dot: "bg-warning", badge: "bg-warning-soft text-warning", footer: "text-subtle", footerHead: "text-muted",
     };

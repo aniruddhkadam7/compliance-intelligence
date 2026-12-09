@@ -27,7 +27,7 @@ export function RollbackWord({ children }: { children: React.ReactNode }) {
       role="button"
       tabIndex={-1}
       onClick={rollback}
-      className="cursor-text text-inherit no-underline decoration-[#ffe600] decoration-2 underline-offset-[6px] hover:cursor-pointer hover:underline"
+      className="cursor-text text-inherit no-underline decoration-highlight decoration-2 underline-offset-[6px] hover:cursor-pointer hover:underline"
     >
       {children}
     </a>
