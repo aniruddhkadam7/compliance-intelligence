@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck, CheckCircle2, Loader2, LogOut, Menu, Moon, Sun, User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparator, DropdownTrigger } from "@/components/ui/dropdown";
@@ -61,6 +61,7 @@ const STATUS_TONE: Record<string, "warning" | "info" | "danger" | "accent"> = { 
 
 export function Topbar({ user, role, onMenu }: { user: string; role: string; onMenu: () => void }) {
   const router = useRouter();
+  const qc = useQueryClient();
   const { resolvedTheme, setTheme } = useTheme();
   // Same backend state as Sources and the Connector page; refreshed when the panel opens and every minute.
   const { data, refetch } = useQuery({
@@ -80,6 +81,7 @@ export function Topbar({ user, role, onMenu }: { user: string; role: string; onM
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    qc.clear(); // the signed-in user and their data are cached on the client
     router.push("/login");
     router.refresh();
   }

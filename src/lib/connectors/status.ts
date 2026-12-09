@@ -9,11 +9,13 @@ const SHORT: Record<string, string> = { "NIST CSF": "CSF", "NIST SP 800-53": "SP
 /** Consolidated EU text "02024R1689-20260727", or the original act "32024R1689". */
 const CONSOLIDATED = /^0\d{4}[A-Z]\d{4}-(\d{4})(\d{2})(\d{2})$/;
 const ORIGINAL_ACT = /^3(\d{4})[A-Z]\d{4}$/;
+/** A consolidated EU text as the connector versions it: its consolidation date, "2026.07.27". */
+const DATED = /^(\d{4})\.(\d{2})\.(\d{2})$/;
 
 /** A raw version identifier as people read it: "CSF 2.0", "SP 800-53 5.2.0", "Consolidated text of 27 Jul 2026". */
 export function readableVersion(family: string | null | undefined, raw: string | null | undefined): string | null {
   if (!raw) return null;
-  const c = raw.match(CONSOLIDATED);
+  const c = raw.match(CONSOLIDATED) ?? raw.match(DATED);
   if (c) return `Consolidated text of ${Number(c[3])} ${MONTHS[Number(c[2]) - 1]} ${c[1]}`;
   const o = raw.match(ORIGINAL_ACT);
   if (o) return `Original act (${o[1]})`;
@@ -23,12 +25,14 @@ export function readableVersion(family: string | null | undefined, raw: string |
 }
 
 /**
- * The part of a version that is compared with the library's version label. EU texts are labelled by year in the library
- * ("2024", "2026"), so a consolidated text is compared by the year it was consolidated.
+ * The part of a version that is compared with the library's version label: a consolidated EU text by its consolidation
+ * date ("2026.07.27"), the original act by its year ("2024").
  */
 export function comparableVersion(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  return raw.match(CONSOLIDATED)?.[1] ?? raw.match(ORIGINAL_ACT)?.[1] ?? raw;
+  const c = raw.match(CONSOLIDATED);
+  if (c) return `${c[1]}.${c[2]}.${c[3]}`;
+  return raw.match(ORIGINAL_ACT)?.[1] ?? raw;
 }
 
 const numbers = (v: string | null | undefined) => ((v ?? "").match(/\d+(?:\.\d+)*/)?.[0] ?? "").split(".").map(Number);
@@ -39,11 +43,30 @@ export function compareVersionLabels(a: string | null | undefined, b: string | n
   return 0;
 }
 
+/**
+ * A publisher version compared with a library version label (negative older, 0 same, positive newer). EU texts from the
+ * workbook are labelled by year only ("2026"): such a label stands for the text in force when the library loaded it, so
+ * a consolidated text of that year is newer only when it is dated after that day. Without the load date it counts as
+ * the same version.
+ */
+export function compareWithLibrary(publisherRaw: string | null | undefined, libraryLabel: string | null | undefined, loadedAt?: Date | string | null) {
+  const p = comparableVersion(publisherRaw);
+  const d = p?.match(DATED);
+  const label = numbers(libraryLabel);
+  if (d && label.length === 1 && label[0] === Number(d[1]))
+    return loadedAt && `${d[1]}-${d[2]}-${d[3]}` > new Date(loadedAt).toISOString().slice(0, 10) ? 1 : 0;
+  return compareVersionLabels(p, libraryLabel);
+}
+
+/** The date a library text stands for: the consolidation date in its name, otherwise the day the library loaded it. */
+export const textDate = (f: { name: string; createdAt: Date }): Date | string =>
+  f.name.match(/consolidated (\d{4}-\d{2}-\d{2})/)?.[1] ?? f.createdAt;
+
 /** True when the publisher's version is newer than the one in use. Unknown on either side is never "newer". */
-export function publisherIsNewer(publisherRaw: string | null | undefined, libraryVersion: string | null | undefined) {
+export function publisherIsNewer(publisherRaw: string | null | undefined, libraryVersion: string | null | undefined, loadedAt?: Date | string | null) {
   const p = comparableVersion(publisherRaw);
   if (!p || !libraryVersion || !/\d/.test(p) || !/\d/.test(libraryVersion)) return false;
-  return compareVersionLabels(p, libraryVersion) > 0;
+  return compareWithLibrary(publisherRaw, libraryVersion, loadedAt) > 0;
 }
 
 export interface CheckSummaryInput { status: string; httpStatus: number | null; message?: string | null }

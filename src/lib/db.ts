@@ -27,3 +27,29 @@ export const prisma =
   });
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+
+/**
+ * The local PGlite database has no autovacuum, so rows an import deletes stay on disk: the relationship table grew to
+ * over 1 GB for 128k rows and each import got slower. After an import, reclaim them. Hosted Postgres (Neon) vacuums
+ * itself, so this runs for a local database only. VACUUM cannot run over Prisma's pgbouncer mode (its statements are
+ * pipelined into one implicit transaction), so a short-lived connection without it is used. Best effort: a failure
+ * changes nothing.
+ */
+export async function vacuumLocalDatabase(tables: string[]) {
+  const raw = process.env.DATABASE_URL;
+  if (!raw) return;
+  try {
+    const url = new URL(raw);
+    if (!["127.0.0.1", "localhost", "::1"].includes(url.hostname)) return;
+    url.searchParams.delete("pgbouncer");
+    url.searchParams.set("pool_timeout", "60");
+    const db = new PrismaClient({ datasourceUrl: url.toString(), log: ["error"] });
+    try {
+      await db.$executeRawUnsafe(`VACUUM (ANALYZE) ${tables.map((t) => `"${t.replace(/"/g, "")}"`).join(", ")}`);
+    } finally {
+      await db.$disconnect();
+    }
+  } catch (e) {
+    console.warn("Vacuum after import skipped:", e instanceof Error ? e.message : e);
+  }
+}

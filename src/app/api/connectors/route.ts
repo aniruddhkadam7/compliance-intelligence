@@ -3,7 +3,7 @@ import { handle, requireSession } from "@/lib/auth/server";
 import { prisma } from "@/lib/db";
 import { CONNECTORS, ensureConnectors } from "@/lib/connectors/registry";
 import { MECHANISM_LABEL } from "@/lib/connectors/types";
-import { comparableVersion, compareVersionLabels, publisherIsNewer, readableVersion, responseSummary } from "@/lib/connectors/status";
+import { compareVersionLabels, compareWithLibrary, publisherIsNewer, textDate, readableVersion, responseSummary } from "@/lib/connectors/status";
 import { shortName } from "@/lib/frameworks";
 import { demoBaselines } from "@/lib/demo/state";
 import { versionOf } from "@/lib/sources/previous-versions";
@@ -13,7 +13,7 @@ export const GET = handle(async () => {
   await ensureConnectors();
   const [baselines, library, rows] = await Promise.all([
     demoBaselines(),
-    prisma.framework.findMany({ select: { family: true, name: true, versionLabel: true } }),
+    prisma.framework.findMany({ select: { family: true, name: true, versionLabel: true, createdAt: true } }),
     prisma.connector.findMany({
       orderBy: { name: "asc" },
       include: {
@@ -32,6 +32,11 @@ export const GET = handle(async () => {
     baselines.get(family)?.version
     ?? library.filter((f) => f.family === family).map(versionOf).filter((v): v is string => !!v).sort(compareVersionLabels).at(-1)
     ?? null;
+  /** When the library loaded a version: a year label for an EU text stands for the text in force that day. */
+  const loadedAt = (family: string, version: string | null) => {
+    const f = library.find((x) => x.family === family && version != null && compareVersionLabels(versionOf(x), version) === 0);
+    return f ? textDate(f) : null;
+  };
 
   return NextResponse.json({
     items: rows.map(({ state: _state, checks, ...c }) => {
@@ -57,9 +62,9 @@ export const GET = handle(async () => {
         latest: {
           version: publisherVersion,
           label: readableVersion(family, publisherVersion) ?? (fileDate ? `File dated ${new Date(fileDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` : null),
-          newer: publisherIsNewer(publisherVersion, libraryVersion),
+          newer: publisherIsNewer(publisherVersion, libraryVersion, family ? loadedAt(family, libraryVersion) : null),
           // The library already holds the publisher's version and offers it as an update in Sources.
-          inSources: !!demo?.newer && compareVersionLabels(comparableVersion(publisherVersion), demo.newer) === 0,
+          inSources: !!demo?.newer && !!publisherVersion && compareWithLibrary(publisherVersion, demo.newer, loadedAt(family!, demo.newer)) === 0,
         },
         lastCheck: lastCheck && { ...lastCheck, summary: responseSummary(lastCheck, { fingerprint }) },
         openUpdates: c._count.updates,

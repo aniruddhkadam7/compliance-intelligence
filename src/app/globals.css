@@ -244,6 +244,26 @@ html.brand-colours.dark {
   background: linear-gradient(100deg, #e4502c 0%, #f36633 30%, #f5821f 62%, #ffb000 100%);
 }
 
+/* Page loading state: a gradient segment sweeping across the progress line, and a soft pulse around the page icon. */
+.loading-bar {
+  animation: loading-bar 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes loading-bar {
+  0% { left: -35%; }
+  100% { left: 100%; }
+}
+.loading-ring {
+  animation: loading-ring 1.6s ease-out infinite;
+}
+@keyframes loading-ring {
+  0% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar { animation: none; left: 0; width: 100%; opacity: 0.6; }
+  .loading-ring { animation: none; opacity: 0; }
+}
+
 @keyframes shimmer {
   100% {
     transform: translateX(100%);

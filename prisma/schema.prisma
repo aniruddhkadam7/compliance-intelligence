@@ -497,6 +497,8 @@ model SourceRelationship {
   @@index([kind, status])
   @@index([fromCitationId])
   @@index([toCitationId])
+  /// Import verification counts the relationships an import wrote.
+  @@index([importJobId])
 }
 
 // ---------------------------------------------------------------------------
@@ -540,6 +542,8 @@ model MappingProposal {
 
   @@index([clientId, status])
   @@index([ingestionId])
+  /// Deleting relationships (each import) looks up the proposals that point at them.
+  @@index([relationshipId])
 }
 
 /// GLOBAL. AI-assisted document import: an uploaded framework document read by an AI model into a draft.

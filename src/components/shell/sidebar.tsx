@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, ShieldCheck } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { warmRoute } from "@/lib/client/prefetch";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,15 @@ export function Sidebar({ badges, role, onNavigate, collapsed = false, onToggle 
   return (
     <aside className={cn("flex h-full flex-col transition-[width] duration-200", S.aside, collapsed ? "w-[64px]" : "w-[268px]")}>
       <div className={cn("flex h-12 shrink-0 items-center border-b", S.line, collapsed ? "justify-center px-0" : "gap-2.5 pl-4 pr-2")}>
-        {!collapsed && <div className="min-w-0 flex-1 truncate text-[14px] font-semibold tracking-tight">{APP_NAME}</div>}
+        {!collapsed && (
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            {/* The app mark (same as the tab icon), then the name. */}
+            <span className={cn("grid size-7 shrink-0 place-items-center rounded-md text-white shadow-sm", CLIENT_COLOURS ? "bg-brand-orange" : "bg-accent")}>
+              <ShieldCheck className="size-4" strokeWidth={2.25} />
+            </span>
+            <span className="truncate text-[16px] font-bold leading-none tracking-[-0.01em] text-fg">{APP_NAME}</span>
+          </div>
+        )}
         {toggle}
       </div>
       <nav className={cn("scrollbar-thin flex flex-1 flex-col justify-evenly gap-3 overflow-y-auto py-4", collapsed ? "px-2" : "px-3")}>

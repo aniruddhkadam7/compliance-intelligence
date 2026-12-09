@@ -1,18 +1,10 @@
-import { redirect } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
-import { getSession } from "@/lib/auth/server";
-import { availableUpdateCount } from "@/lib/queries/sources";
 
-export const dynamic = "force-dynamic";
-
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
-  // Sources badge: the rows in Sources showing "Update available" that have not been declined.
-  const updates = await availableUpdateCount();
-  return (
-    <AppShell user={session.sub} role={session.role} badges={{ updates }}>
-      {children}
-    </AppShell>
-  );
+/**
+ * Static on purpose: sign-in is enforced by the middleware, and the shell reads the user and the Sources badge on the
+ * client. A dynamic layout (cookies, database) made every page dynamic, so each menu click waited for a server render;
+ * pages whose data loads on the client are now prebuilt and prefetched, and open at once.
+ */
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return <AppShell>{children}</AppShell>;
 }

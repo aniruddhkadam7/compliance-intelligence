@@ -7,6 +7,7 @@ import { Info, Loader2, RefreshCw, ShieldOff } from "lucide-react";
 import { Page, PageHeader, StatStrip } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { apiGet, apiSend } from "@/lib/client/api";
+import { UPDATE_COUNT_KEY } from "@/lib/client/update-count";
 import { useUrlState } from "@/lib/client/hooks";
 import { useMe } from "@/lib/client/use-me";
 import { isOverdue } from "@/lib/connectors/status";
@@ -58,6 +59,7 @@ export function UpdateCentre() {
     qc.invalidateQueries({ queryKey: ["connectors"] });
     qc.invalidateQueries({ queryKey: ["updates"] });
     qc.invalidateQueries({ queryKey: ["connector"] });
+    qc.invalidateQueries({ queryKey: UPDATE_COUNT_KEY });
     router.refresh();
   }
 

@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { handle, HttpError, requireWriter } from "@/lib/auth/server";
-import { prisma } from "@/lib/db";
+import { prisma, vacuumLocalDatabase } from "@/lib/db";
 import { ensureConnectors } from "@/lib/connectors/registry";
 import { recordControlUpload } from "@/lib/demo/state";
 import { confirmImport, IMPORT_KINDS, sha256, type ImportKind } from "@/lib/ingest/persist";
@@ -33,5 +33,7 @@ export const POST = handle(async (req: Request) => {
   if (job.kind === "LIBRARY") await ensureConnectors();
   // Newly uploaded controls point to the version each demo framework is on now.
   if (job.kind === "CLIENT_CONTROLS") await recordControlUpload();
+  // Reclaim the replaced rows once the response is sent, so the next import does not read them (local database only).
+  after(() => vacuumLocalDatabase(["SourceRelationship", "Citation", "Framework", "CcfControl", "TestProcedure", "TestProcedureObligation", "ControlObligation", "EvidenceRequirement", "ImportJob"]));
   return NextResponse.json({ jobId: out.jobId, status: out.status, kind: job.kind, counts: out.counts, completedAt: out.completedAt, report: out.report, errors: [] });
 });

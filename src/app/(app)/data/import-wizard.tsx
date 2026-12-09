@@ -12,15 +12,16 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  AlertTriangle, ArrowRight, Check, CheckCircle2, Database, FileSearch, FileSpreadsheet, Info, Loader2, RotateCcw, UploadCloud, XCircle,
+  AlertTriangle, ArrowRight, Check, CheckCircle2, Database, Download, FileSearch, FileSpreadsheet, Info, Library, ListChecks, Loader2, Network, RotateCcw, UploadCloud, XCircle,
 } from "lucide-react";
+import { useProgressSteps, type ProgressStep } from "@/components/progress-steps";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/sheet";
 import { apiSend } from "@/lib/client/api";
 import { cn, formatDateTime, formatNumber } from "@/lib/utils";
 import { ISSUE_LABELS } from "@/lib/labels";
-import { ClientControlActions } from "@/components/client-control-actions";
+
 import { UploadFromCloud } from "@/components/upload-folder-link";
 
 interface Issue { severity: "ERROR" | "WARNING" | "INFO"; code: string; sheet?: string; row?: number; column?: string; message: string }
@@ -49,6 +50,19 @@ const COUNT_LABEL: Record<string, string> = {
   sectionsWritten: "Library obligations written", sectionsAdded: "Library obligations added", sectionsUpdated: "Library obligations updated", replacedControls: "Previous controls replaced",
   citations: "Obligations", requirements: "Mapping groups", reviews: "Unmapped review rows", frameworkReferences: "Framework references", rows: "Rows",
 };
+/** The steps shown while Confirm import runs, in the same animated panel as Update on the Sources page. */
+const IMPORT_STEPS = (p: Preview): ProgressStep[] => [
+  { icon: FileSpreadsheet, title: "Reading the workbook", detail: `${p.fileName}: ${p.report.summary.imported + p.report.summary.checked} worksheets checked against the validated file` },
+  ...(p.counts.libraryDocuments !== undefined
+    ? [{ icon: Library, title: "Updating the document library", detail: `${formatNumber(p.counts.libraryDocuments)} documents matched by name; renumbered Source IDs re-keyed, nothing deleted` }]
+    : []),
+  ...(p.counts.crossFramework !== undefined || p.counts.versionTransitions !== undefined
+    ? [{ icon: Network, title: "Writing framework relationships", detail: `${formatNumber((p.counts.crossFramework ?? 0) + (p.counts.versionTransitions ?? 0))} relationships replace the current ones` }]
+    : []),
+  { icon: Database, title: "Importing controls and mappings", detail: `${formatNumber(p.counts.controls ?? 0)} custom controls and ${formatNumber(p.counts.testProcedures ?? 0)} test procedures written in one transaction` },
+  { icon: ListChecks, title: "Verifying the import", detail: "Records counted back from the database and recorded in Import history" },
+];
+
 const STEPS = ["Upload", "Validate", "Review", "Confirm import"] as const;
 
 /** Where the import is: 0 choose a file, 1 validating, 2 review, 3 importing, 4 finished. `failedAt`: the step that failed. */
@@ -104,6 +118,7 @@ export function ImportWizard() {
   const [busy, setBusy] = useState<"preview" | "confirm" | null>(null);
   const [drag, setDrag] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const progress = useProgressSteps();
 
   async function validate(f: File) {
     setFile(f);
@@ -133,7 +148,7 @@ export function ImportWizard() {
     fd.set("file", file);
     fd.set("previewJobId", preview.jobId);
     try {
-      const r = await apiSend<Result>("/api/import/confirm", fd);
+      const r = await progress.run(`Importing ${preview.fileName}`, IMPORT_STEPS(preview), () => apiSend<Result>("/api/import/confirm", fd));
       setResult(r);
       if (r.status === "COMPLETED") {
         toast.success(`Import complete: ${formatNumber(r.counts.controls ?? 0)} controls written`);
@@ -165,11 +180,17 @@ export function ImportWizard() {
 
   return (
     <div className="space-y-4">
+      {progress.overlay}
       <Card>
         <CardHeader
           title="Import custom controls"
           description="Uploading validates the file only: nothing in the platform changes until you select Confirm import."
-          actions={<ClientControlActions empty={false} showUpload={false} />}
+          actions={
+            <span className="flex flex-wrap gap-2">
+              <Button asChild variant="primary"><a href="/api/templates/ccf" title="The CCF workbook layout: Control Framework (CCF), Test Procedures and the library's Source Section IDs to copy from"><Download /> Download CCF template</a></Button>
+              <Button asChild><a href="/api/templates/client-controls" title="One sheet, one row per test procedure"><Download /> Simple template</a></Button>
+            </span>
+          }
         />
         <CardBody className="space-y-4">
           <Stepper at={uploadError ? 1 : step} failedAt={failedAt} />
@@ -184,7 +205,7 @@ export function ImportWizard() {
               >
                 {busy === "preview" ? <Loader2 className="size-5 animate-spin text-accent" /> : <UploadCloud className="size-5 text-muted" />}
                 <div className="text-[13px] font-medium text-fg">{busy === "preview" ? `Validating ${file?.name}…` : file ? file.name : "Drop the .xlsx file here, or click to browse"}</div>
-                <div className="text-xs text-muted">{file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : "From the shared folder or your computer. Excel template (.xlsx), up to 4 MB."}</div>
+                <div className="text-xs text-muted">{file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : "From the shared folder or your computer. A filled-in CCF template or CCF workbook (.xlsx), up to 4 MB."}</div>
                 <input ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only" disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) validate(f); }} />
               </label>
             </div>

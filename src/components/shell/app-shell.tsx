@@ -1,19 +1,31 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { NavProgress } from "./nav-progress";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { CLIENT_COLOURS } from "@/lib/brand";
+import { apiGet } from "@/lib/client/api";
+import { UPDATE_COUNT_KEY } from "@/lib/client/update-count";
+import { useMe } from "@/lib/client/use-me";
 
 /** Remembers the collapsed menu per browser (a convenience; it never fails the page if storage is unavailable). */
 const COLLAPSED_KEY = "sidebar-collapsed";
 
-export function AppShell({ user, role, badges, children }: { user: string; role: string; badges: { updates: number }; children: React.ReactNode }) {
+export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
+  const me = useMe().data;
+  const user = me?.user ?? "";
+  const role = me?.role ?? "";
+  // Re-read on every page change (it was part of each server render before), in the background.
+  const count = useQuery({ queryKey: UPDATE_COUNT_KEY, queryFn: () => apiGet<{ updates: number }>("/api/sources/update-count"), staleTime: 0 });
+  const { refetch } = count;
+  const firstPath = useRef(pathname);
+  useEffect(() => { if (pathname !== firstPath.current) void refetch(); }, [pathname, refetch]);
+  const badges = { updates: count.data?.updates ?? 0 };
   useEffect(() => setMobileOpen(false), [pathname]);
   useEffect(() => {
     try { setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1"); } catch { /* storage unavailable: stay expanded */ }

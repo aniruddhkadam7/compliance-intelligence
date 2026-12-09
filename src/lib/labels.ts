@@ -3,6 +3,7 @@ export const ISSUE_LABELS: Record<string, string> = {
   MISSING_SHEET: "Required worksheet missing",
   MISSING_COLUMNS: "Required columns missing",
   MISSING_VALUE: "Required value empty",
+  NO_CONTROLS: "No custom controls in the file",
   DUPLICATE_KEY: "Duplicate key",
   UNKNOWN_SOURCE: "Obligation references unknown source",
   UNKNOWN_REQUIREMENT: "Reference to unknown mapping group",

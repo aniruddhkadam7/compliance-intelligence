@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Tooltip } from "@/components/ui/tooltip";
 import { apiSend } from "@/lib/client/api";
+import { UPDATE_COUNT_KEY } from "@/lib/client/update-count";
 import { useUrlState } from "@/lib/client/hooks";
 import { APPLICABILITY_TAGS, BASIS_LABEL } from "@/lib/sources/applicability";
 import { CHECK_METHOD, UPDATE_CHECK } from "@/lib/updates/labels";
@@ -64,6 +65,7 @@ export type Role = "admin" | "analyst" | "viewer";
  */
 export function UpdateAction({ d, role }: { d: Pick<SourceRow, "id" | "short" | "pendingImport">; role: Role }) {
   const router = useRouter();
+  const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const p = d.pendingImport;
@@ -78,6 +80,7 @@ export function UpdateAction({ d, role }: { d: Pick<SourceRow, "id" | "short" | 
       toast.success(`${d.short} updated to ${r.version}: ${formatNumber(r.added)} requirements`);
       if (r.check.status === "UP_TO_DATE") toast.success(`${d.short} is now up to date`, { description: r.check.message ?? undefined });
       else toast.info(`Publisher check: ${UPDATE_CHECK[r.check.status as keyof typeof UPDATE_CHECK]?.label ?? r.check.status}`, { description: r.check.message ?? undefined });
+      qc.invalidateQueries({ queryKey: UPDATE_COUNT_KEY });
       router.refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Update failed");
@@ -97,6 +100,7 @@ export function UpdateAction({ d, role }: { d: Pick<SourceRow, "id" | "short" | 
 /** Runs "Check for Updates" for one or more documents, one after another, and refreshes the page. */
 export function useCheckForUpdates() {
   const router = useRouter();
+  const qc = useQueryClient();
   const [running, setRunning] = useState<{ done: number; total: number; current: string } | null>(null);
   const run = async (docs: { id: string; short: string }[]) => {
     setRunning({ done: 0, total: docs.length, current: docs[0]?.short ?? "" });
@@ -113,6 +117,7 @@ export function useCheckForUpdates() {
     }
     if (docs.length > 1) toast.success(`Checked ${docs.length} documents · ${found} update(s) available`);
     setRunning(null);
+    qc.invalidateQueries({ queryKey: UPDATE_COUNT_KEY });
     router.refresh();
   };
   return { run, running };

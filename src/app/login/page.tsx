@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, APP_TAGLINE, BRAND_GRADIENT_VIDEO, CLIENT_COLOURS } from "@/lib/brand";
@@ -8,6 +9,7 @@ import { Input, Label } from "@/components/ui/input";
 
 function LoginForm() {
   const router = useRouter();
+  const qc = useQueryClient();
   const params = useSearchParams();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -29,6 +31,7 @@ function LoginForm() {
     }
     // Keep the spinner until navigation replaces this page, so the user sees progress.
     setStatus("Signed in. Opening your workspace…");
+    qc.clear(); // nothing cached from an earlier session (user, role, data)
     const next = params.get("next");
     router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
     router.refresh();

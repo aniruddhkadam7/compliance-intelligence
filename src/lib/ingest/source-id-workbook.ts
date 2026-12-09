@@ -29,6 +29,8 @@ export const SOURCE_ID_SHEETS = {
 const OBLIGATION_COLUMNS = ["Parent Source ID", "Authoritative Source", "Source Section ID", "Source Section Name"];
 const MAPPING_COLUMNS = ["Control ID", "Test Procedure ID", "Source Section ID"];
 
+/** The template's example rows (control names starting with EXAMPLE) are never imported. */
+const isExample = (name: string) => /^example/i.test(name);
 const norm = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const hasColumns = (sheet: ParsedSheet | undefined, cols: string[]) => !!sheet && cols.every((c) => findHeader(sheet, c));
 
@@ -227,7 +229,7 @@ export function normaliseSourceIdWorkbook(wb: ParsedWorkbook, mode: "library" | 
     if (selSheet) { const rs = reader(selSheet); for (const { values } of selSheet.rows) { const n = clean(values[rs.col("New Common Control Name")!]); if (n) selection.add(n); } }
     for (const { rowNumber, values } of ctlSheet_.rows) {
       const controlName = clean(values[nameCol]);
-      if (!controlName) continue;
+      if (!controlName || isExample(controlName)) continue;
       if (controlByName.has(controlName)) {
         issues.push({ severity: "ERROR", code: "DUPLICATE_KEY", sheet: ctlSheet_.name, row: rowNumber, column: nameCol, message: `Duplicate control ${controlName}.` });
         continue;
@@ -257,7 +259,7 @@ export function normaliseSourceIdWorkbook(wb: ParsedWorkbook, mode: "library" | 
     for (const { rowNumber, values } of mapSheet_.rows) {
       const controlName = rmp.get(values, "Control ID");
       const procedureId = rmp.get(values, "Test Procedure ID");
-      if (!controlName || !procedureId) continue;
+      if (!controlName || !procedureId || isExample(controlName)) continue;
       const controlId = controlByName.get(controlName);
       if (!controlId) {
         outside.set(controlName, (outside.get(controlName) ?? 0) + 1);
@@ -288,6 +290,9 @@ export function normaliseSourceIdWorkbook(wb: ParsedWorkbook, mode: "library" | 
         }
       }
     }
+    // Without this, an empty register would replace every current control with nothing.
+    if (!ds.controls.length)
+      issues.push({ severity: "ERROR", code: "NO_CONTROLS", sheet: ctlSheet_.name, message: `No custom controls were found on “${ctlSheet_.name}”. Add at least one control (rows starting with EXAMPLE are ignored).` });
     if (selSheet)
       issues.push({
         severity: "INFO", code: "CONTROL_REGISTER", sheet: ctlSheet_.name,

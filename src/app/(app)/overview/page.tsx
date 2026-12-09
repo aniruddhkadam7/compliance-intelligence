@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, DatabaseZap, Gauge, Layers, RefreshCcw, type LucideIcon } from "lucide-react";
-import { EmptyState, Page, PageHeader } from "@/components/common";
+import { EmptyState, Page } from "@/components/common";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { prisma } from "@/lib/db";
 import { publisherOf } from "@/lib/queries/sources";
 import { listFrameworks } from "@/lib/queries/frameworks";
@@ -30,30 +32,8 @@ function Tag({ children }: { children: React.ReactNode }) {
 }
 
 /** Overview: GSK's control framework figures, then what the platform does, with the size of the document library. */
-export default async function OverviewPage() {
-  // The current version of each framework, exactly as the Source Document Library lists them, so every count here
-  // matches the filtered list its tile opens.
-  const docs = (await prisma.framework.count()) ? (await listFrameworks({ q: "", type: "", jurisdiction: "", group: "", publisher: "" })).filter((d) => d.versionStatus === "CURRENT") : [];
-  if (docs.length === 0) {
-    return (
-      <Page>
-        <PageHeader title={TERMS.overview} />
-        <Card>
-          <EmptyState icon={DatabaseZap} title="No authoritative documents loaded" description="Load the document library to populate the platform."
-            action={<Button asChild variant="primary"><Link href="/data">Go to {TERMS.data}</Link></Button>} />
-        </Card>
-      </Page>
-    );
-  }
-
-  // Framework coverage: documents by publisher, plus laws and jurisdictions; largest first.
-  const lib = (p: Record<string, string>) => `/frameworks?${new URLSearchParams({ versions: "current", ...p })}`;
-  const coverage = [
-    ...tally(docs.map((d) => publisherOf(d.name))).filter(([k]) => k !== "Other").map(([label, n]) => ({ n, label, href: lib({ publisher: label }) })),
-    { n: docs.filter((d) => d.type === LAW).length, label: "Laws and regulations", href: lib({ type: LAW }) },
-    { n: new Set(docs.map((d) => d.jurisdiction).filter((j) => j && j !== "Global")).size, label: "Jurisdictions", href: lib({ sort: "jurisdiction" }) },
-  ].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
-
+export default function OverviewPage() {
+  // The hero shows at once; the dashboard and the library figures load side by side and stream in as each is ready.
   return (
     <Page>
       {/* Hero */}
@@ -84,8 +64,50 @@ export default async function OverviewPage() {
       </section>
 
       {/* Dashboard: GSK control framework figures */}
-      <ControlMetrics />
+      <Suspense fallback={<SectionSkeleton height="h-[150px]" />}>
+        <ControlMetrics />
+      </Suspense>
 
+      <Suspense fallback={<SectionSkeleton height="h-[320px]" />}>
+        <Library />
+      </Suspense>
+    </Page>
+  );
+}
+
+function SectionSkeleton({ height }: { height: string }) {
+  return (
+    <section className="mb-7 space-y-3">
+      <Skeleton className="h-8 w-56" />
+      <Skeleton className={height} />
+    </section>
+  );
+}
+
+/** Capabilities with the size of the document library, and the closing banner. */
+async function Library() {
+  // The current version of each framework, exactly as the Source Document Library lists them, so every count here
+  // matches the filtered list its tile opens.
+  const docs = (await prisma.framework.count()) ? (await listFrameworks({ q: "", type: "", jurisdiction: "", group: "", publisher: "" })).filter((d) => d.versionStatus === "CURRENT") : [];
+  if (docs.length === 0) {
+    return (
+      <Card>
+        <EmptyState icon={DatabaseZap} title="No authoritative documents loaded" description="Load the document library to populate the platform."
+          action={<Button asChild variant="primary"><Link href="/data">Go to {TERMS.data}</Link></Button>} />
+      </Card>
+    );
+  }
+
+  // Framework coverage: documents by publisher, plus laws and jurisdictions; largest first.
+  const lib = (p: Record<string, string>) => `/frameworks?${new URLSearchParams({ versions: "current", ...p })}`;
+  const coverage = [
+    ...tally(docs.map((d) => publisherOf(d.name))).filter(([k]) => k !== "Other").map(([label, n]) => ({ n, label, href: lib({ publisher: label }) })),
+    { n: docs.filter((d) => d.type === LAW).length, label: "Laws and regulations", href: lib({ type: LAW }) },
+    { n: new Set(docs.map((d) => d.jurisdiction).filter((j) => j && j !== "Global")).size, label: "Jurisdictions", href: lib({ sort: "jurisdiction" }) },
+  ].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+
+  return (
+    <>
       {/* Capabilities */}
       <section className="mb-7">
         <div className="mb-3">
@@ -119,6 +141,6 @@ export default async function OverviewPage() {
           </svg>
         </div>
       </section>
-    </Page>
+    </>
   );
 }

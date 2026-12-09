@@ -8,7 +8,7 @@ import { startStructuredIngestion } from "@/lib/ai/ingest";
 import { demoBaselines } from "@/lib/demo/state";
 import { getDefinition } from "./registry";
 
-import { compareVersionLabels } from "./status";
+import { compareVersionLabels, compareWithLibrary, textDate } from "./status";
 
 export { compareVersionLabels };
 const json = (v: unknown) => v as Prisma.InputJsonValue;
@@ -27,16 +27,18 @@ export async function importConnectorContent(connectorId: string, actor: string)
   const connector = await prisma.connector.findUniqueOrThrow({ where: { id: connectorId }, select: { state: true } });
 
   // The version in use is the newest version of the framework in the library.
-  const versions = await prisma.framework.findMany({ where: { family: def.framework.family }, select: { id: true, versionLabel: true } });
+  const versions = await prisma.framework.findMany({ where: { family: def.framework.family }, select: { id: true, name: true, versionLabel: true, createdAt: true } });
   const current = versions.sort((a, b) => compareVersionLabels(a.versionLabel, b.versionLabel)).at(-1);
   if (!current) throw new HttpError(409, `${def.framework.family} is not in the library yet.`);
 
   const content = await def.fetchContent({ state: (connector.state as Record<string, unknown> | null) ?? null });
   // Demo framework still on its previous version: the newer version is already offered as an update in Sources.
   const demo = (await demoBaselines()).get(def.framework.family);
-  if (demo?.newer && compareVersionLabels(content.version, demo.newer) === 0) return { status: "IN_SOURCES", version: content.version };
-  if (versions.some((v) => compareVersionLabels(v.versionLabel, content.version) === 0) || compareVersionLabels(content.version, current.versionLabel) <= 0)
-    return { status: "UP_TO_DATE", version: content.version };
+  // A year label ("2026", EU texts from the workbook) stands for the text in force when the library loaded it.
+  const vs = (v: { name: string; versionLabel: string | null; createdAt: Date }) => compareWithLibrary(content.version, v.versionLabel, textDate(v));
+  const demoNewer = demo?.newer ? versions.find((v) => compareVersionLabels(v.versionLabel, demo.newer) === 0) : undefined;
+  if (demo?.newer && (demoNewer ? vs(demoNewer) : compareVersionLabels(content.version, demo.newer)) === 0) return { status: "IN_SOURCES", version: content.version };
+  if (versions.some((v) => vs(v) === 0) || vs(current) <= 0) return { status: "UP_TO_DATE", version: content.version };
 
   const drafts = await prisma.aiIngestion.findMany({ where: { status: "READY", matchKind: "NEW_VERSION", matchFrameworkId: current.id }, select: { id: true, detected: true } });
   const existing = drafts.find((d) => compareVersionLabels((d.detected as { libraryVersion?: string } | null)?.libraryVersion, content.version) === 0

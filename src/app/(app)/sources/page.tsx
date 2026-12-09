@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/page-skeleton";
 import { TERMS } from "@/lib/terms";
 import { Suspense } from "react";
 import { listSources } from "@/lib/queries/sources";
@@ -17,7 +18,7 @@ export default async function SourcesPage() {
   const sourceIdOf = (id: string | null) => docs.find((d) => d.id === id)?.sourceId;
   const demo = fws.map((u) => ({ ...u, status: statusOf(state, u.key), released: isReleased(state, u.key), published: dates[sourceIdOf(u.currentId) ?? ""] ?? null }));
   return (
-    <Suspense>
+    <Suspense fallback={<PageSkeleton />}>
       <SourcesCatalog docs={JSON.parse(JSON.stringify(docs))} demo={demo} dates={dates} summaries={changes.items} role={session?.role ?? "viewer"} />
     </Suspense>
   );
