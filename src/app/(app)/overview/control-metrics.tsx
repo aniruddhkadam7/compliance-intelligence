@@ -1,18 +1,32 @@
 import Link from "next/link";
-import { ArrowRight, GitCompareArrows, ListChecks, ShieldCheck, type LucideIcon } from "lucide-react";
-import { listReferenceImpact } from "@/lib/updates/reference-impact";
+import { ArrowRight, GitCompareArrows, ListChecks, ShieldCheck, Upload, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { prisma } from "@/lib/db";
+import { DEMO_KEYS, getDemoState, statusOf, type DemoKey } from "@/lib/demo/state";
+import { affectedControlNames, listReferenceImpact } from "@/lib/updates/reference-impact";
+import { TERMS } from "@/lib/terms";
 import { formatNumber } from "@/lib/utils";
 
 /**
- * Dashboard figures for GSK's control framework: controls, their test procedures, and the controls each framework
- * update affects. Static data from the team's Change Analytics workbook (src/data/framework-update-impact.json), the
- * same figures Change Analytics shows, so they are there whether or not custom controls have been uploaded.
+ * Dashboard figures for GSK's control framework, by the same rules as Change Analytics: nothing until the custom
+ * controls (CCF) are uploaded; then the uploaded controls and their test procedures, and, for each framework update
+ * installed in Sources, how many of the uploaded controls it affects (from the Change Analytics workbook).
  */
 export async function ControlMetrics() {
-  const updates = await listReferenceImpact();
-  if (!updates.length) return null;
-  const { totalControls, totalTestProcedures } = updates[0];
-  const byImpact = [...updates].sort((a, b) => b.affectedControls - a.affectedControls);
+  const [controls, procedures, state] = await Promise.all([
+    prisma.ccfControl.count(),
+    prisma.testProcedure.count({ where: { kind: "PROCEDURE" } }),
+    getDemoState(),
+  ]);
+
+  const installed = (await listReferenceImpact()).filter((u) => (DEMO_KEYS as string[]).includes(u.key) && statusOf(state, u.key as DemoKey) === "UPDATED");
+  const impact = controls
+    ? await Promise.all(installed.map(async (u) => {
+        const names = [...(await affectedControlNames(u.key))];
+        return { ...u, affected: names.length ? await prisma.ccfControl.count({ where: { controlName: { in: names } } }) : 0 };
+      }))
+    : [];
+  impact.sort((a, b) => b.affected - a.affected);
 
   return (
     <section className="mb-7">
@@ -20,33 +34,49 @@ export async function ControlMetrics() {
         <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">Dashboard</div>
         <h2 className="mt-0.5 text-[17px] font-semibold tracking-tight text-fg">GSK control framework</h2>
       </div>
-      <div className="grid gap-3 lg:grid-cols-[1fr_1fr_2fr]">
-        <Figure icon={ShieldCheck} value={totalControls} label="GSK controls" sub="In the control framework" href="/controls" />
-        <Figure icon={ListChecks} value={totalTestProcedures} label="Test procedures" sub={`Across the ${formatNumber(totalControls)} controls`} href="/controls" />
-        <Link href="/change-analytics" className="group rounded-xl border border-border bg-surface px-5 py-4 shadow-xs transition-colors hover:border-border-strong">
-          <div className="flex items-center gap-2 text-[12.5px] font-medium text-fg-2">
-            <GitCompareArrows className="size-4 text-highlight" />
-            Controls affected when an update is installed
-            <ArrowRight className="ml-auto size-3.5 text-muted transition-transform group-hover:translate-x-0.5" />
+      {!controls ? (
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border-strong bg-surface px-5 py-5 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-semibold text-fg">No GSK controls uploaded yet</div>
+            <p className="mt-0.5 text-[12.5px] text-muted">Upload the CCF to see the number of GSK controls, their test procedures, and the controls each framework update affects.</p>
           </div>
-          <ul className="mt-3 space-y-2">
-            {byImpact.map((u) => (
-              <li key={u.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                <span className="truncate text-[12.5px] text-fg">
-                  {u.family} <span className="tabular text-muted">{u.previous} → {u.current}</span>
-                </span>
-                <span className="text-[12.5px] tabular text-fg-2">
-                  <b className="font-semibold text-fg">{formatNumber(u.affectedControls)}</b> of {formatNumber(u.totalControls)}
-                </span>
-                <span className="col-span-2 h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden>
-                  <span className="block h-full rounded-full bg-highlight" style={{ width: `${(u.affectedControls / u.totalControls) * 100}%` }} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Link>
-      </div>
-      <p className="mt-2 text-[11px] text-subtle">Figures from the Change Analytics workbook. A control is affected when at least one of its test procedures maps to different sections in the new version.</p>
+          <Button asChild variant="primary" size="sm"><Link href="/data?tab=import"><Upload /> Go to {TERMS.data}</Link></Button>
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-3 lg:grid-cols-[1fr_1fr_2fr]">
+            <Figure icon={ShieldCheck} value={controls} label="GSK controls" sub="Uploaded in the CCF" href="/controls" />
+            <Figure icon={ListChecks} value={procedures} label="Test procedures" sub={`Across the ${formatNumber(controls)} controls`} href="/controls" />
+            <Link href={impact.length ? "/change-analytics" : "/sources"} className="group rounded-xl border border-border bg-surface px-5 py-4 shadow-xs transition-colors hover:border-border-strong">
+              <div className="flex items-center gap-2 text-[12.5px] font-medium text-fg-2">
+                <GitCompareArrows className="size-4 text-highlight" />
+                Controls affected when an update is installed
+                <ArrowRight className="ml-auto size-3.5 text-muted transition-transform group-hover:translate-x-0.5" />
+              </div>
+              {impact.length ? (
+                <ul className="mt-3 space-y-2">
+                  {impact.map((u) => (
+                    <li key={u.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                      <span className="truncate text-[12.5px] text-fg">
+                        {u.family} <span className="tabular text-muted">{u.previous} → {u.current}</span>
+                      </span>
+                      <span className="text-[12.5px] tabular text-fg-2">
+                        <b className="font-semibold text-fg">{formatNumber(u.affected)}</b> of {formatNumber(controls)}
+                      </span>
+                      <span className="col-span-2 h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden>
+                        <span className="block h-full rounded-full bg-highlight" style={{ width: `${Math.min(100, (u.affected / controls) * 100)}%` }} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-[12.5px] text-muted">No framework update installed yet. Install one in {TERMS.sources} to see how many controls it affects.</p>
+              )}
+            </Link>
+          </div>
+          <p className="mt-2 text-[11px] text-subtle">Controls and test procedures as uploaded. A control is affected when at least one of its test procedures maps to different sections in the new version (Change Analytics workbook).</p>
+        </>
+      )}
     </section>
   );
 }
